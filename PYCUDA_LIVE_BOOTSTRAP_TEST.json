@@ -1,0 +1,21 @@
+{
+  "schema": "htk-v13-pycuda-live-bootstrap-evidence-v1",
+  "created_utc": "2026-08-09T00:00:00Z",
+  "environment": {
+    "platform": "Vast Linux container",
+    "python": "3.12",
+    "numpy": "2.5.1",
+    "pycuda": "2026.1",
+    "pycryptodome": "3.23.0"
+  },
+  "procedure": [
+    "Install numpy==2.5.1 first",
+    "Install pycuda==2026.1 and pycryptodome==3.23.0 with --no-build-isolation"
+  ],
+  "result": "PASS",
+  "pycuda_build_seconds": 61.282,
+  "wheel": "pycuda-2026.1-cp312-cp312-linux_x86_64.whl",
+  "wheel_sha256": "83df4dd38fc53831f7d0947fd70c4314b4ba82124e300177f8ef8a463e492e47",
+  "scope": "Dependency installation and PyCUDA wheel build only",
+  "runtime_safety_gate": "The production launcher independently runs the exact CUDA/nonce/Keccak self-test on every GPU and refuses to mine if any GPU fails."
+}

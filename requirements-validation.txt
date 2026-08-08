@@ -1,0 +1,3 @@
+-r requirements-controller.txt
+eth-tester[py-evm]==0.13.0b1
+pycryptodome==3.23.0

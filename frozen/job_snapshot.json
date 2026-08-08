@@ -1,0 +1,41 @@
+{
+  "ethereum_block_number": 25647890,
+  "max_value_hex": "0x0000000000002bdd38d2f7589775035e0f85fba9c0a7546087483db4674cdce2",
+  "prev_hash_hex": "0xdc21f5e42b5c034f509404cc3a27ae8e9716cfb89b3d85feec83fd4de7da7bf4",
+  "target_words_be32": [
+    "0x00000000",
+    "0x00002bdd",
+    "0x38d2f758",
+    "0x9775035e",
+    "0x0f85fba9",
+    "0xc0a75460",
+    "0x87483db4",
+    "0x674cdce2"
+  ],
+  "prev_interleaved_even": [
+    "0xb1e1af1e",
+    "0x2234a26c",
+    "0xe3754b67",
+    "0xedcbbf1a"
+  ],
+  "prev_interleaved_odd": [
+    "0x3127cc4a",
+    "0xbf57a080",
+    "0xf86beb19",
+    "0xc7bd2e9e"
+  ],
+  "first_round_interleaved_even": [
+    "0x4136792c",
+    "0xad4eff51",
+    "0xe3754b67",
+    "0x8f84278e",
+    "0x7eaf4100"
+  ],
+  "first_round_interleaved_odd": [
+    "0xd252872d",
+    "0x529c1f9a",
+    "0x786beb18",
+    "0x765c8180",
+    "0x2234a26c"
+  ]
+}

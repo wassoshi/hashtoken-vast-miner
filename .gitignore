@@ -1,0 +1,15 @@
+.htk_fleet.env
+.env.controller
+.env.vast
+.env.worker
+.venv/
+.venv-*/
+state/
+logs/
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+.DS_Store
+.idea/
+.vscode/

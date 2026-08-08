@@ -1,0 +1,157 @@
+{
+  "authenticated_relay_fallback": {
+    "corrected_signature_cancel_accepted": true,
+    "cpu_verified": true,
+    "eth_call_passed": true,
+    "http_candidate_status": 200,
+    "invalid_candidate_rejected_before_private_send": true,
+    "local_evm_mint_count": 1,
+    "local_tx_hash": "0x5145ea165068ac74f7fe443e8acb9064abf54c92213b6f8a6974d945625f3186",
+    "mining_resumed": true,
+    "old_v8_signature_negative_control": {
+      "error": {
+        "code": -32025,
+        "message": "invalid flashbots signature"
+      },
+      "http_status": 403
+    },
+    "passed": true,
+    "path": "relay_fallback",
+    "private_method": "eth_sendPrivateTransaction",
+    "receipt": {
+      "blockNumber": 2,
+      "status": 1
+    },
+    "relay_requests": [
+      {
+        "has_flashbots_header": false,
+        "method": "eth_chainId",
+        "path": "/protect"
+      },
+      {
+        "has_flashbots_header": true,
+        "method": "eth_cancelPrivateTransaction",
+        "path": "/relay"
+      },
+      {
+        "has_flashbots_header": true,
+        "method": "eth_cancelPrivateTransaction",
+        "path": "/relay"
+      },
+      {
+        "has_flashbots_header": false,
+        "method": "eth_sendRawTransaction",
+        "path": "/protect"
+      },
+      {
+        "has_flashbots_header": true,
+        "method": "eth_sendPrivateTransaction",
+        "path": "/relay"
+      }
+    ],
+    "strict_headers_accepted": 2,
+    "strict_headers_rejected": 1
+  },
+  "cost_usd": 0,
+  "created_utc": "2026-08-08T21:09:32Z",
+  "ethereum_mainnet_used": false,
+  "external_network_used": false,
+  "fleet_repair_and_nonce_continuity": {
+    "expected_resume_index": 7,
+    "five_of_eight_retained": true,
+    "four_of_eight_destroyed": true,
+    "lease_number_preserved": true,
+    "lease_resume_index": 7,
+    "nonce_gap_created": false,
+    "passed": true,
+    "repair_result": {
+      "billable_dph": 6.300000000000001,
+      "destroyed": 1,
+      "missing_slots": [],
+      "ok": true,
+      "reason": "repair_complete",
+      "replaced": 1
+    },
+    "replacement_same_slot": true
+  },
+  "known_cuda_winner": {
+    "cpu_verified": true,
+    "digest_hex": "0x0000000000037a03600282d5d397ae589e9d949bf987dcc2f3cf686b45a778aa",
+    "max_value_hex": "0x00000000000fc0a114853c831963847d1c1a1a5fecb9878e5ea5f30fb0a1ad50",
+    "prev_hash_hex": "0x0bee9096a221d1952a0b04e45ed292aee7357088c7eefc0c57106bff2a8d2fdf",
+    "solution_nonce_hex": "0xd4dde4088bf12730014404151050101100000000000000000000000000000000"
+  },
+  "private_keys": {
+    "disposable_local_keys_only": true,
+    "user_key_loaded": false
+  },
+  "protect_primary": {
+    "corrected_signature_cancel_accepted": true,
+    "cpu_verified": true,
+    "eth_call_passed": true,
+    "http_candidate_status": 200,
+    "invalid_candidate_rejected_before_private_send": true,
+    "local_evm_mint_count": 1,
+    "local_tx_hash": "0x5145ea165068ac74f7fe443e8acb9064abf54c92213b6f8a6974d945625f3186",
+    "mining_resumed": true,
+    "old_v8_signature_negative_control": {
+      "error": {
+        "code": -32025,
+        "message": "invalid flashbots signature"
+      },
+      "http_status": 403
+    },
+    "passed": true,
+    "path": "protect_primary",
+    "private_method": "flashbots_protect_eth_sendRawTransaction",
+    "receipt": {
+      "blockNumber": 2,
+      "status": 1
+    },
+    "relay_requests": [
+      {
+        "has_flashbots_header": false,
+        "method": "eth_chainId",
+        "path": "/protect"
+      },
+      {
+        "has_flashbots_header": true,
+        "method": "eth_cancelPrivateTransaction",
+        "path": "/relay"
+      },
+      {
+        "has_flashbots_header": true,
+        "method": "eth_cancelPrivateTransaction",
+        "path": "/relay"
+      },
+      {
+        "has_flashbots_header": false,
+        "method": "eth_sendRawTransaction",
+        "path": "/protect"
+      }
+    ],
+    "strict_headers_accepted": 1,
+    "strict_headers_rejected": 1
+  },
+  "real_flashbots_used": false,
+  "remaining_live_proofs": [
+    "v13 worker bootstrap followed by the mandatory all-GPU CUDA self-test on a newly rented Vast host",
+    "Ethereum-mainnet HTK private inclusion"
+  ],
+  "result": "PASS",
+  "schema": "htk-v13-no-cost-full-simulation-v1",
+  "sepolia_used": false,
+  "source_hashes": {
+    "flashbots_private_tx.py": "9f20756fb9f68646cbc2cbc75e032ede5bc314bfa8a765621d996ae8b5389c13",
+    "htk_fleet.py": "0e57f7f4b3db7cf19c4b83530248747486a17aa9015b83494dd48cadd535e726",
+    "htk_types.py": "2c38e3fc1c38c16fa8035c6ab0c410d6ef26d40fa3873ebef6879fbc4ed232ea",
+    "live_runtime_kernel.cu": "945414597dced3b666ea6af8dddacdaae2af397f8c5185367d05fad9f1504097",
+    "trusted_controller.py": "ddb2d1d663ebbf9049379b8019e9e0437369c842792a4eca664aef0abde78cda"
+  },
+  "unit_suite": {
+    "passed": true,
+    "returncode": 0,
+    "test_count": 60
+  },
+  "vast_api_called": false
+}

@@ -1,0 +1,4 @@
+certifi==2026.7.22
+eth-account==0.13.7
+requests==2.34.2
+web3==7.16.0

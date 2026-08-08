@@ -1,0 +1,61 @@
+{
+  "contractName": "SyntheticHTKMintHarness",
+  "compiler": "solc 0.8.30+commit.73712a01.Emscripten.clang",
+  "optimizer": {
+    "enabled": true,
+    "runs": 200
+  },
+  "abi": [
+    {
+      "inputs": [
+        {"internalType": "bytes32", "name": "p", "type": "bytes32"},
+        {"internalType": "uint256", "name": "m", "type": "uint256"}
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "last_minter",
+      "outputs": [{"internalType": "address", "name": "", "type": "address"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "last_value",
+      "outputs": [{"internalType": "bytes32", "name": "", "type": "bytes32"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "max_value",
+      "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [{"internalType": "bytes32", "name": "value", "type": "bytes32"}],
+      "name": "mint",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "mint_count",
+      "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "prev_hash",
+      "outputs": [{"internalType": "bytes32", "name": "", "type": "bytes32"}],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "bytecode": "6080604052348015600e575f5ffd5b50604051610225380380610225833981016040819052602b916037565b5f919091556001556058565b5f5f604083850312156047575f5ffd5b505080516020909101519092909150565b6101c0806100655f395ff3fe608060405234801561000f575f5ffd5b5060043610610060575f3560e01c80631060beb4146100645780639859762914610094578063adf2cead146100ab578063b7520701146100c0578063c69b5df2146100c9578063de0dce4f146100d1575b5f5ffd5b600354610077906001600160a01b031681565b6040516001600160a01b0390911681526020015b60405180910390f35b61009d60015481565b60405190815260200161008b565b6100be6100b9366004610173565b6100da565b005b61009d60045481565b61009d5f5481565b61009d60025481565b6001545f546040516100f9918491602001918252602082015260400190565b604051602081830303815290604052805190602001205f1c11156101535760405162461bcd60e51b815260206004820152600d60248201526c34b73b30b634b210383937b7b360991b604482015260640160405180910390fd5b600255600380546001600160a01b03191633179055600480546001019055565b5f60208284031215610183575f5ffd5b503591905056fea2646970667358221220e96cc58c15ef07aa82c06135acfec567130a6ab68da0678c78061f9abb01d21764736f6c634300081e0033"
+}

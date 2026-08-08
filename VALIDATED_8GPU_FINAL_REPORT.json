@@ -1,0 +1,247 @@
+{
+  "claims": {
+    "all_eight_production_cuda_selftests_passed": true,
+    "cuda_base_and_packed_id_decode_passed": true,
+    "cuda_solution_is_exact_bytes32": true,
+    "eight_worker_lanes_were_unique": true,
+    "full_256bit_target_passed": true,
+    "legacy_keccak_independent_crosscheck_passed": true,
+    "local_evm_invalid_mutation_reverted": true,
+    "local_evm_valid_mint_passed": true,
+    "mint_bytes32_calldata_passed": true,
+    "real_ethereum_transaction_sent": false,
+    "synthetic_cuda_diff_is_one_mask_constant": true
+  },
+  "completed_ts_ms": 1786179810696,
+  "evm_simulation": {
+    "caller": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
+    "chain": "local PyEVM only",
+    "contract_address": "0xF2E246BB76DF876Cef8b38ae84130F4F55De395b",
+    "gas_estimate": 94574,
+    "gas_used": 92376,
+    "mint_calldata_hex": "0xadf2ceadd4dde4088bf12730014404151050101100000000000000000000000000000000",
+    "mint_count": 1,
+    "mint_selector_hex": "0xadf2cead",
+    "negative_control": {
+      "digest_hex": "0x8b28eabc68daad637878239e6c5845b01ad416caa07ff0a166749fb2d57f107e",
+      "mutated_bit_in_byte": 0,
+      "mutated_bit_index": 0,
+      "mutated_byte_index": 0,
+      "nonce_hex": "0xd5dde4088bf12730014404151050101100000000000000000000000000000000",
+      "reverted": true
+    },
+    "passed": true,
+    "private_key_loaded": false,
+    "real_ethereum_rpc_used": false,
+    "stored_last_value_hex": "0xd4dde4088bf12730014404151050101100000000000000000000000000000000",
+    "transaction_broadcast": false
+  },
+  "hunt_elapsed_seconds": 624.9487102031708,
+  "job": {
+    "aggregate_calibration_ghs": 59.562128591658265,
+    "challenge_label": "HTK-VAST-8GPU-E2E-2026-08-08",
+    "created_ts_ms": 1786179185220,
+    "deadline_epoch": 1786180385.220092,
+    "desired_difficulty_hashes": 17868638577497,
+    "effective_difficulty_hashes": 17868638577497,
+    "expected_seconds_effective": 299.9999999999919,
+    "first_worker_cursors": [
+      "0x3027f18b08e4bd08",
+      "0x3027f18b08e4bd09",
+      "0x3027f18b08e4bd0a",
+      "0x3027f18b08e4bd0b",
+      "0x3027f18b08e4bd0c",
+      "0x3027f18b08e4bd0d",
+      "0x3027f18b08e4bd0e",
+      "0x3027f18b08e4bd0f"
+    ],
+    "fleet_salt": "htk-synthetic-8gpu-e2e-v2-20260808T085243Z",
+    "job_seed_hex": "0x3027f18b08e4bd08",
+    "max_value_hex": "0x00000000000fc0a114853c831963847d1c1a1a5fecb9878e5ea5f30fb0a1ad50",
+    "median_seconds": 207.94415416797798,
+    "per_gpu_calibration": [
+      {
+        "calibration_ghs": 7.249981390280952,
+        "calibration_hashes": 12884901888,
+        "calibration_rounds": 3,
+        "calibration_seconds": 1.7772324085235596,
+        "compile_seconds": 6.804487466812134,
+        "event": "worker_ready",
+        "ts_ms": 1786179184146,
+        "visible_gpu": "0",
+        "worker_id": 0
+      },
+      {
+        "calibration_ghs": 7.430021220289022,
+        "calibration_hashes": 12884901888,
+        "calibration_rounds": 3,
+        "calibration_seconds": 1.7341675758361816,
+        "compile_seconds": 6.8643317222595215,
+        "event": "worker_ready",
+        "ts_ms": 1786179184304,
+        "visible_gpu": "1",
+        "worker_id": 1
+      },
+      {
+        "calibration_ghs": 7.48108839364006,
+        "calibration_hashes": 12884901888,
+        "calibration_rounds": 3,
+        "calibration_seconds": 1.72232985496521,
+        "compile_seconds": 6.772563457489014,
+        "event": "worker_ready",
+        "ts_ms": 1786179184169,
+        "visible_gpu": "2",
+        "worker_id": 2
+      },
+      {
+        "calibration_ghs": 7.491247863366548,
+        "calibration_hashes": 12884901888,
+        "calibration_rounds": 3,
+        "calibration_seconds": 1.719994068145752,
+        "compile_seconds": 6.755628347396851,
+        "event": "worker_ready",
+        "ts_ms": 1786179184203,
+        "visible_gpu": "3",
+        "worker_id": 3
+      },
+      {
+        "calibration_ghs": 7.504403650896727,
+        "calibration_hashes": 12884901888,
+        "calibration_rounds": 3,
+        "calibration_seconds": 1.7169787883758545,
+        "compile_seconds": 6.758171796798706,
+        "event": "worker_ready",
+        "ts_ms": 1786179184193,
+        "visible_gpu": "4",
+        "worker_id": 4
+      },
+      {
+        "calibration_ghs": 7.481571010494477,
+        "calibration_hashes": 12884901888,
+        "calibration_rounds": 3,
+        "calibration_seconds": 1.7222187519073486,
+        "compile_seconds": 6.928903341293335,
+        "event": "worker_ready",
+        "ts_ms": 1786179184230,
+        "visible_gpu": "5",
+        "worker_id": 5
+      },
+      {
+        "calibration_ghs": 7.428034930652996,
+        "calibration_hashes": 12884901888,
+        "calibration_rounds": 3,
+        "calibration_seconds": 1.7346312999725342,
+        "compile_seconds": 6.776769399642944,
+        "event": "worker_ready",
+        "ts_ms": 1786179184184,
+        "visible_gpu": "6",
+        "worker_id": 6
+      },
+      {
+        "calibration_ghs": 7.495780132037482,
+        "calibration_hashes": 12884901888,
+        "calibration_rounds": 3,
+        "calibration_seconds": 1.718954086303711,
+        "compile_seconds": 6.763519525527954,
+        "event": "worker_ready",
+        "ts_ms": 1786179184210,
+        "visible_gpu": "7",
+        "worker_id": 7
+      }
+    ],
+    "prev_hash_hex": "0x0bee9096a221d1952a0b04e45ed292aee7357088c7eefc0c57106bff2a8d2fdf",
+    "probability_by_requested_five_minutes": 0.6321205588285675,
+    "probability_by_timeout": 0.9816843611112678,
+    "start_epoch": 1786179185.220092,
+    "synthetic_prefix_bits": 44,
+    "target64_hex": "0x00000000000fc0a1",
+    "total_workers": 8
+  },
+  "production_selftests": [
+    {
+      "gpu": 0,
+      "log": "/workspace/htk_vast_8gpu_e2e_validation_v2_2026-08-08/runs/20260808T085243Z/production_selftests/gpu_0.log",
+      "passed": true,
+      "returncode": 0
+    },
+    {
+      "gpu": 1,
+      "log": "/workspace/htk_vast_8gpu_e2e_validation_v2_2026-08-08/runs/20260808T085243Z/production_selftests/gpu_1.log",
+      "passed": true,
+      "returncode": 0
+    },
+    {
+      "gpu": 2,
+      "log": "/workspace/htk_vast_8gpu_e2e_validation_v2_2026-08-08/runs/20260808T085243Z/production_selftests/gpu_2.log",
+      "passed": true,
+      "returncode": 0
+    },
+    {
+      "gpu": 3,
+      "log": "/workspace/htk_vast_8gpu_e2e_validation_v2_2026-08-08/runs/20260808T085243Z/production_selftests/gpu_3.log",
+      "passed": true,
+      "returncode": 0
+    },
+    {
+      "gpu": 4,
+      "log": "/workspace/htk_vast_8gpu_e2e_validation_v2_2026-08-08/runs/20260808T085243Z/production_selftests/gpu_4.log",
+      "passed": true,
+      "returncode": 0
+    },
+    {
+      "gpu": 5,
+      "log": "/workspace/htk_vast_8gpu_e2e_validation_v2_2026-08-08/runs/20260808T085243Z/production_selftests/gpu_5.log",
+      "passed": true,
+      "returncode": 0
+    },
+    {
+      "gpu": 6,
+      "log": "/workspace/htk_vast_8gpu_e2e_validation_v2_2026-08-08/runs/20260808T085243Z/production_selftests/gpu_6.log",
+      "passed": true,
+      "returncode": 0
+    },
+    {
+      "gpu": 7,
+      "log": "/workspace/htk_vast_8gpu_e2e_validation_v2_2026-08-08/runs/20260808T085243Z/production_selftests/gpu_7.log",
+      "passed": true,
+      "returncode": 0
+    }
+  ],
+  "result": "PASS",
+  "run_dir": "/workspace/htk_vast_8gpu_e2e_validation_v2_2026-08-08/runs/20260808T085243Z",
+  "winner": {
+    "candidate": {
+      "decoded_base_nonce_u64": "0x3027f18b08e4ddd4",
+      "decoded_packed_id": 1422160545,
+      "decoded_packed_odd_half": 0,
+      "digest_int_hex": "0x0000000000037a03600282d5d397ae589e9d949bf987dcc2f3cf686b45a778aa",
+      "full_target_pass": true,
+      "legacy_keccak_digest_hex": "0x0000000000037a03600282d5d397ae589e9d949bf987dcc2f3cf686b45a778aa",
+      "max_value_hex": "0x00000000000fc0a114853c831963847d1c1a1a5fecb9878e5ea5f30fb0a1ad50",
+      "mint_calldata_hex": "0xadf2ceadd4dde4088bf12730014404151050101100000000000000000000000000000000",
+      "mint_selector_hex": "0xadf2cead",
+      "nist_sha3_negative_control_differs": true,
+      "preimage_hex": "0xd4dde4088bf127300144041510501011000000000000000000000000000000000bee9096a221d1952a0b04e45ed292aee7357088c7eefc0c57106bff2a8d2fdf",
+      "preimage_length_bytes": 64,
+      "prev_hash_hex": "0x0bee9096a221d1952a0b04e45ed292aee7357088c7eefc0c57106bff2a8d2fdf",
+      "solution_length_bytes": 32,
+      "solution_nonce_hex": "0xd4dde4088bf12730014404151050101100000000000000000000000000000000",
+      "solution_u64_words_little_endian": [
+        "0x3027f18b08e4ddd4",
+        "0x1110501015044401",
+        "0x0000000000000000",
+        "0x0000000000000000"
+      ],
+      "zero_padding_16_bytes": true
+    },
+    "cursor_hex": "0x3027f18b08e4ddd4",
+    "event": "winner",
+    "round_ghs": 7.228282732788161,
+    "round_seconds": 0.5941891670227051,
+    "ts_ms": 1786179809169,
+    "visible_gpu": "4",
+    "worker_hashes_before_or_in_winning_launch": 4509715660800,
+    "worker_id": 4,
+    "worker_round": 1050
+  }
+}
