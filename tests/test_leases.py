@@ -2,11 +2,27 @@ import tempfile
 import unittest
 import json
 from pathlib import Path
+from unittest import mock
 
 from htk_types import Job, LeaseAllocator
 
 
 class LeaseTests(unittest.TestCase):
+    def test_checkpoint_records_effective_worker_hashrate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "leases.json"
+            job = Job(bytes(range(32)), 12345, 100)
+            allocator = LeaseAllocator(path, "test-session", lease_size=8)
+            with mock.patch("htk_types.time.time", side_effect=[1000.0, 1002.0]):
+                lease = allocator.allocate(job, "vast-3-gpu-2")
+                result = allocator.checkpoint(job, "vast-3-gpu-2", lease["lease_number"], 4)
+            self.assertTrue(result["ok"])
+            state = json.loads(path.read_text())
+            rate = state["worker_rates"]["vast-3-gpu-2"]
+            expected_ghs = 4 * (1 << 32) / 2.0 / 1e9
+            self.assertAlmostEqual(rate["ghs"], expected_ghs)
+            self.assertEqual(rate["updated_ts_ms"], 1002000)
+
     def test_disjoint_and_persistent(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "leases.json"

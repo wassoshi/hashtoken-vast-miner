@@ -152,7 +152,7 @@ result proves that the current Flashbots identity signature is accepted.
 Run:
 
 ```bash
-python3 htk_fleet.py preview --gpus 8 --max-instance-dph 5 --max-total-dph 5 --require-full-fleet
+python3 htk_fleet.py preview --gpus 8 --max-gpu-dph 0.625 --max-total-dph 5 --require-full-fleet
 ```
 
 Preview is read-only. It does not rent anything. Read these lines carefully:
@@ -171,7 +171,7 @@ later.
 If the preview price is acceptable:
 
 ```bash
-python3 htk_fleet.py up --gpus 8 --max-instance-dph 5 --max-total-dph 5 --require-full-fleet
+python3 htk_fleet.py up --gpus 8 --max-gpu-dph 0.625 --max-total-dph 5 --require-full-fleet
 ```
 
 The program asks you to type `yes` before it rents. Worker installation can
@@ -195,10 +195,10 @@ For a snapshot with every instance:
 python3 htk_fleet.py status --details
 ```
 
-`STARTING` with 0/8 can be normal during installation. `OK` with 8/8 means all
-workers are reporting. After the startup grace, an instance below 5/8 is
-destroyed and the cheapest compliant replacement is sought automatically.
-Healthy instances continue mining during replacement.
+`STARTING` with 0/4 or 0/8 can be normal during installation. `OK` means all
+cards in that rig are reporting. After the startup grace, a rig with a missing
+worker or sustained low per-card hashrate is rebooted up to two times. If it
+still does not recover, a same-size compliant replacement is sought.
 
 Pressing Ctrl-C in `watch` closes only the display. It does not stop mining or
 billing.
@@ -226,10 +226,13 @@ python3 htk_fleet.py preview --gpus 240
 python3 htk_fleet.py up --gpus 240
 ```
 
-Two hundred forty GPUs means 30 eight-GPU instances. If only 20, 24, or 28
-compliant instances exist and `--require-full-fleet` is omitted, preview and
-launch use the safe partial fleet and report it. The repair guard continues
-checking throughout the run, not only during startup.
+The planner finds the cheapest exact mix of four- and eight-GPU rigs. If the
+marketplace cannot supply all requested GPUs and `--require-full-fleet` is
+omitted, preview and launch use the safe partial fleet and report it. The
+repair guard rescans automatically every 60 seconds until the requested GPU
+capacity is reached. Pending slot shapes are flexible, so one 8-card offer can
+replace two absent 4-card placeholders. Healthy working rentals are not
+replaced merely because a cheaper offer appears.
 
 ## Common problems
 

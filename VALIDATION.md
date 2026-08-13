@@ -34,7 +34,8 @@ Keccak padding, digest extraction, or runtime adapter.
 - Flashbots Protect primary behavior;
 - authenticated-relay fallback and corrected signature header;
 - continuous mining after inclusion;
-- 4/8 replacement, 5/8 retention, and durable nonce checkpoint resumption.
+- two-reboot unhealthy-rig replacement, healthy-rig retention, and durable
+  nonce checkpoint resumption.
 
 Run it yourself without Vast or mainnet cost:
 
@@ -44,9 +45,11 @@ bash run_no_cost_validation.sh
 
 ## Test suite
 
-The public release runs 60 unit tests. They cover known vectors, lease
+The public release runs 79 unit tests. They cover known vectors, lease
 continuity, cross-worker reclaim, stale-owner rejection, hard Vast constraints,
-partial marketplace fills, launch cleanup, 404 teardown, repair thresholds,
+mixed 4x/8x exact-capacity planning, per-card price caps, partial marketplace
+fills, launch cleanup, 404 teardown, reboot-first recovery, second-failure
+replacement, sustained per-card hashrate checks,
 secret isolation, Flashbots authentication behavior, continuous mining, and
 the absence of a pinned personal wallet in the public controller.
 
