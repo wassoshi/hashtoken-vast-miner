@@ -505,6 +505,7 @@ def run_lease_and_repair_flow() -> dict[str, Any]:
                             "dph_total": 3.0,
                             "created_utc": "2020-01-01T00:00:00+00:00",
                             "destroyed": False,
+                            "num_gpus": 8,
                         },
                         {
                             "slot": 1,
@@ -513,6 +514,7 @@ def run_lease_and_repair_flow() -> dict[str, Any]:
                             "dph_total": 3.1,
                             "created_utc": "2020-01-01T00:00:00+00:00",
                             "destroyed": False,
+                            "num_gpus": 8,
                         },
                     ]
                 }
@@ -527,10 +529,13 @@ def run_lease_and_repair_flow() -> dict[str, Any]:
                     "worker_bundle_sha256": "a" * 64,
                     "template_hash_id": "template",
                     "repair_policy": {
-                        "minimum_workers": 5,
                         "startup_grace_sec": 0,
                         "unhealthy_confirm_sec": 0,
-                        "max_instance_dph": 5,
+                        "reboot_grace_sec": 0,
+                        "max_reboot_attempts": 2,
+                        "expected_card_ghs": 6.0,
+                        "min_hashrate_ratio": 0.70,
+                        "max_gpu_dph": 0.625,
                         "max_total_dph": 10,
                         "preferred_reliability": 0.99,
                         "reliability_floor": 0.90,
@@ -548,6 +553,7 @@ def run_lease_and_repair_flow() -> dict[str, Any]:
         class FakeApi:
             def __init__(self) -> None:
                 self.destroyed: list[int] = []
+                self.rebooted: list[int] = []
 
             def all_instances(self) -> list[dict[str, Any]]:
                 return [{"id": 100}, {"id": 101}]
@@ -556,12 +562,16 @@ def run_lease_and_repair_flow() -> dict[str, Any]:
                 self.destroyed.append(instance_id)
                 return {"success": True}
 
+            def reboot(self, instance_id: int) -> dict[str, Any]:
+                self.rebooted.append(instance_id)
+                return {"success": True}
+
         api = FakeApi()
         health = {
             "mining_paused": False,
             "active_worker_labels": [
                 *[f"vast-0-gpu-{gpu}" for gpu in range(4)],
-                *[f"vast-1-gpu-{gpu}" for gpu in range(5)],
+                *[f"vast-1-gpu-{gpu}" for gpu in range(8)],
             ],
         }
 
@@ -602,13 +612,15 @@ def run_lease_and_repair_flow() -> dict[str, Any]:
              mock.patch.object(htk_fleet, "make_plan_with_reliability_fallback", side_effect=fake_plan), \
              mock.patch.object(htk_fleet, "create_rental", side_effect=fake_rental), \
              mock.patch.object(htk_fleet.time, "sleep"):
-            result = htk_fleet.repair_fleet_once(
-                {"VAST_API_KEY": "local-fake", "CONTROLLER_TOKEN": "local-token"},
-                force_below_threshold=True,
-                api=api,
-                health=health,
-                now=time.time(),
-            )
+            result = {}
+            for attempt in range(3):
+                result = htk_fleet.repair_fleet_once(
+                    {"VAST_API_KEY": "local-fake", "CONTROLLER_TOKEN": "local-token"},
+                    force_below_threshold=True,
+                    api=api,
+                    health=health,
+                    now=time.time() + attempt,
+                )
 
         ledger = json.loads(ledger_path.read_text())
         active = [item for item in ledger["instances"] if not item.get("destroyed")]
@@ -618,11 +630,12 @@ def run_lease_and_repair_flow() -> dict[str, Any]:
         if int(active_by_slot[0]["instance_id"]) != 200:
             raise AssertionError("4/8 instance was not replaced in slot 0")
         if int(active_by_slot[1]["instance_id"]) != 101:
-            raise AssertionError("5/8 instance should have been retained")
+            raise AssertionError("healthy 8/8 instance should have been retained")
         return {
             "passed": True,
-            "four_of_eight_destroyed": api.destroyed == [100],
-            "five_of_eight_retained": int(active_by_slot[1]["instance_id"]) == 101,
+            "unhealthy_reboot_attempts": api.rebooted == [100, 100],
+            "unhealthy_replaced_after_two_reboots": api.destroyed == [100],
+            "healthy_instance_retained": int(active_by_slot[1]["instance_id"]) == 101,
             "replacement_same_slot": int(active_by_slot[0]["instance_id"]) == 200,
             "repair_result": result,
             "lease_number_preserved": replacement_lease["lease_number"]
@@ -675,7 +688,7 @@ def main() -> int:
         raise AssertionError("continuous mining did not resume")
     print("  PASS: invalid candidate blocked; valid records retained; mining resumed", flush=True)
 
-    print("[5/5] 4/8 replacement, 5/8 retention, and nonce checkpoint resume", flush=True)
+    print("[5/5] two-reboot replacement, healthy retention, and nonce checkpoint resume", flush=True)
     repair = run_lease_and_repair_flow()
     print("  PASS: same-slot replacement resumed at the durable checkpoint", flush=True)
 

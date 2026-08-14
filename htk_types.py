@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 MASK64 = (1 << 64) - 1
+HASHES_PER_BASE = 1 << 32
 
 
 def strip_0x(value: str) -> str:
@@ -123,12 +124,14 @@ class LeaseAllocator:
     def allocate(self, job: Job, worker_label: str) -> dict[str, Any]:
         with self.lock:
             if self._state.get("job_id") != job.job_id:
+                previous_rates = dict(self._state.get("worker_rates", {}))
                 self._state = {
                     "job_id": job.job_id,
                     "seed_u64": self._seed(job),
                     "next_offset": 0,
                     "leases_issued": 0,
                     "active_leases": {},
+                    "worker_rates": previous_rates,
                     "fleet_session_sha256_8": hashlib.sha256(self.fleet_session.encode()).hexdigest()[:16],
                 }
             active: dict[str, dict[str, Any]] = self._state.setdefault("active_leases", {})
@@ -230,12 +233,32 @@ class LeaseAllocator:
                     "committed_index": committed,
                     "lease_total_count": total,
                 }
+            now_ms = int(time.time() * 1000)
+            previous_checkpoint_ms = int(lease.get("last_checkpoint_ts_ms", 0))
+            completed_delta = completed - committed
+            elapsed_ms = now_ms - previous_checkpoint_ms
+            if completed_delta > 0 and elapsed_ms > 0:
+                sample_ghs = (
+                    float(completed_delta) * float(HASHES_PER_BASE) / (float(elapsed_ms) / 1000.0) / 1e9
+                )
+                worker_rates: dict[str, dict[str, Any]] = self._state.setdefault("worker_rates", {})
+                previous_rate = worker_rates.get(str(worker_label), {})
+                old_ghs = previous_rate.get("ghs")
+                # Smooth checkpoint jitter while still reacting within a few
+                # reports when a rig throttles or recovers.
+                ghs = sample_ghs if old_ghs is None else 0.35 * sample_ghs + 0.65 * float(old_ghs)
+                worker_rates[str(worker_label)] = {
+                    "ghs": ghs,
+                    "sample_ghs": sample_ghs,
+                    "updated_ts_ms": now_ms,
+                    "lease_number": int(lease_number),
+                }
             lease["committed_index"] = completed
-            lease["last_checkpoint_ts_ms"] = int(time.time() * 1000)
+            lease["last_checkpoint_ts_ms"] = now_ms
             finished = completed == total
             if finished:
                 del active[key]
-            self._state["updated_ts_ms"] = int(time.time() * 1000)
+            self._state["updated_ts_ms"] = now_ms
             self._save()
             return {
                 "ok": True,

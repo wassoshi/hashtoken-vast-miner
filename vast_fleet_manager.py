@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Budget-guarded Vast.ai API manager for 8x RTX 5090 HTK workers.
+"""Budget-guarded Vast.ai API manager for 4x/8x RTX 5090 HTK workers.
 
 Search/list are read-only. Renting, remote execution, and destruction each
 require two explicit command-line gates. Instance IDs created by this tool are
@@ -139,6 +139,10 @@ class VastApi:
     def destroy(self, instance_id: int) -> dict[str, Any]:
         return self.call("DELETE", f"/api/v0/instances/{int(instance_id)}")
 
+    def reboot(self, instance_id: int) -> dict[str, Any]:
+        """Restart an instance container while retaining its Vast GPU priority."""
+        return self.call("PUT", f"/api/v0/instances/reboot/{int(instance_id)}/")
+
 
 def price_of(offer: dict[str, Any]) -> float:
     for key in ("dph_total", "dph_total_adj"):
@@ -154,7 +158,78 @@ def offer_id(offer: dict[str, Any]) -> int:
     return int(offer.get("id") or offer.get("ask_contract_id"))
 
 
+def is_unavailable_ask_error(exc: BaseException) -> bool:
+    """Return true only when Vast says a marketplace ask disappeared.
+
+    Search results can briefly retain an ask after another renter consumed it.
+    This condition is safe to recover from by excluding that physical machine
+    and selecting another compliant offer. Other rental failures remain fatal.
+    """
+    current: BaseException | None = exc
+    seen: set[int] = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, VastApiError) and "no_such_ask" in current.body.lower():
+            return True
+        if "no_such_ask" in str(current).lower():
+            return True
+        current = current.__cause__ or current.__context__
+    return False
+
+
+def record_unavailable_offer(
+    ledger: dict[str, Any],
+    offer: dict[str, Any],
+    *,
+    slot: int,
+    error: BaseException,
+    phase: str,
+) -> dict[str, Any]:
+    """Persist an unavailable ask so later searches do not select it again."""
+    record = {
+        "slot": int(slot),
+        "offer_id": int(offer["offer_id"]),
+        "machine_id": int(offer.get("machine_id", 0)),
+        "dph_total": float(offer.get("dph_total", 0)),
+        "phase": str(phase),
+        "error": repr(error),
+        "detected_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    unavailable = ledger.setdefault("unavailable_offers", [])
+    if not any(int(item.get("offer_id", 0)) == record["offer_id"] for item in unavailable):
+        unavailable.append(record)
+    ledger["failed_slot"] = int(slot)
+    ledger["failure_response"] = repr(error)
+    return record
+
+
+def allowed_gpu_counts(args: argparse.Namespace) -> tuple[int, ...]:
+    configured = getattr(args, "allowed_gpu_counts", None) or (4, 8)
+    values = tuple(sorted({int(value) for value in configured}))
+    if not values or any(value not in {4, 8} for value in values):
+        raise ValueError("allowed GPU counts must contain 4, 8, or both")
+    return values
+
+
+def requested_gpu_count(args: argparse.Namespace) -> int:
+    requested = getattr(args, "requested_gpus", None)
+    return int(requested if requested is not None else int(getattr(args, "instances", 0)) * 8)
+
+
+def max_gpu_dph(args: argparse.Namespace) -> float:
+    configured = getattr(args, "max_gpu_dph", None)
+    if configured is not None:
+        return float(configured)
+    # Read old callers and state safely during migration.
+    return float(getattr(args, "max_instance_dph", 5.0)) / 8.0
+
+
+def selected_gpu_count(offers: list[dict[str, Any]]) -> int:
+    return sum(int(offer.get("num_gpus", 0)) for offer in offers)
+
+
 def search_payload(args: argparse.Namespace) -> dict[str, Any]:
+    gpu_counts = allowed_gpu_counts(args)
     return {
         "limit": int(args.limit),
         "type": "on-demand",
@@ -164,14 +239,16 @@ def search_payload(args: argparse.Namespace) -> dict[str, Any]:
         # Vast documentation currently shows both raw spellings. Accept either
         # while the local compliance gate still enforces exactly RTX 5090.
         "gpu_name": {"in": ["RTX_5090", "RTX 5090"]},
-        "num_gpus": {"eq": 8},
+        "num_gpus": {"in": list(gpu_counts)},
         "reliability": {"gte": float(args.min_reliability)},
         "cuda_max_good": {"gte": float(args.min_cuda)},
         "duration": {"gte": int(float(args.min_duration_hours) * 3600)},
         "disk_space": {"gte": float(args.disk_gb)},
         "inet_down": {"gte": float(args.min_download_mbps)},
         "inet_up": {"gte": float(args.min_upload_mbps)},
-        "dph_total": {"lte": float(args.max_instance_dph)},
+        # The API only exposes total instance price. Local compliance below
+        # enforces the exact per-card ceiling for both 4x and 8x offers.
+        "dph_total": {"lte": max_gpu_dph(args) * max(gpu_counts)},
         "order": [["dph_total", "asc"]],
     }
 
@@ -196,9 +273,10 @@ def offer_is_verified(offer: dict[str, Any]) -> bool:
 
 def compliant(offer: dict[str, Any], args: argparse.Namespace) -> bool:
     name = str(offer.get("gpu_name", "")).replace(" ", "_").upper()
+    gpu_count = int(offer.get("num_gpus", 0))
     return (
         name == "RTX_5090"
-        and int(offer.get("num_gpus", 0)) == 8
+        and gpu_count in allowed_gpu_counts(args)
         and offer_is_verified(offer)
         and bool(offer.get("rentable", False))
         and not bool(offer.get("rented", False))
@@ -208,7 +286,8 @@ def compliant(offer: dict[str, Any], args: argparse.Namespace) -> bool:
         and float(offer.get("disk_space", 0)) >= args.disk_gb
         and float(offer.get("inet_down", 0)) >= args.min_download_mbps
         and float(offer.get("inet_up", 0)) >= args.min_upload_mbps
-        and price_of(offer) <= args.max_instance_dph
+        and gpu_count > 0
+        and price_of(offer) / gpu_count <= max_gpu_dph(args)
     )
 
 
@@ -220,6 +299,7 @@ def summary(offer: dict[str, Any]) -> dict[str, Any]:
         "gpu_name": offer.get("gpu_name"),
         "num_gpus": int(offer.get("num_gpus", 0)),
         "dph_total": price_of(offer),
+        "dph_per_gpu": price_of(offer) / int(offer.get("num_gpus", 1)),
         "reliability": float(offer.get("reliability", 0)),
         "cuda_max_good": float(offer.get("cuda_max_good", 0)),
         "duration_hours": float(offer.get("duration", 0)) / 3600,
@@ -231,20 +311,48 @@ def summary(offer: dict[str, Any]) -> dict[str, Any]:
 
 
 def select_offers(offers: list[dict[str, Any]], args: argparse.Namespace) -> list[dict[str, Any]]:
+    """Choose the cheapest exact mixed-size fleet, one offer per machine.
+
+    When partial fills are enabled, the largest achievable capacity below the
+    target is returned. Dynamic programming is used because a greedy total-
+    price sort can choose a cheap 4x rig that prevents a cheaper exact mix.
+    """
+    target = requested_gpu_count(args)
+    if target <= 0 or target % 4:
+        raise ValueError("requested GPU count must be a positive multiple of four")
     filtered = [o for o in offers if compliant(o, args)]
-    filtered.sort(key=lambda o: (price_of(o), -float(o.get("reliability", 0))))
-    selected: list[dict[str, Any]] = []
     excluded = {int(value) for value in getattr(args, "excluded_machine_ids", [])}
-    machines: set[int] = set(excluded)
+    grouped: dict[int, list[dict[str, Any]]] = {}
     for offer in filtered:
         machine = int(offer.get("machine_id", 0))
-        if machine and machine in machines:
+        if machine and machine in excluded:
             continue
-        selected.append(summary(offer))
-        machines.add(machine)
-        if len(selected) == args.instances:
-            break
-    return selected
+        key = machine if machine else -offer_id(offer)
+        grouped.setdefault(key, []).append(offer)
+
+    # capacity -> (total cost, negative reliability sum, summarized offers)
+    states: dict[int, tuple[float, float, list[dict[str, Any]]]] = {0: (0.0, 0.0, [])}
+    for machine_offers in grouped.values():
+        next_states = dict(states)
+        for capacity, (cost, reliability_score, chosen) in states.items():
+            for offer in machine_offers:
+                count = int(offer.get("num_gpus", 0))
+                new_capacity = capacity + count
+                if new_capacity > target:
+                    continue
+                candidate = (
+                    cost + price_of(offer),
+                    reliability_score - float(offer.get("reliability", 0)),
+                    chosen + [summary(offer)],
+                )
+                incumbent = next_states.get(new_capacity)
+                if incumbent is None or candidate[:2] < incumbent[:2]:
+                    next_states[new_capacity] = candidate
+        states = next_states
+    capacity = target if target in states else max(states)
+    result = states[capacity][2]
+    result.sort(key=lambda item: (float(item["dph_total"]), -float(item["reliability"])))
+    return result
 
 
 def reliability_thresholds(preferred: float, floor: float, step: float) -> list[float]:
@@ -296,8 +404,10 @@ def select_offers_with_reliability_fallback(
             "offers_returned": len(found),
             "distinct_compliant_found": len(selected),
         })
-        if len(selected) >= args.instances:
-            return selected[: args.instances], threshold, attempts
+        found_gpus = selected_gpu_count(selected)
+        attempts[-1]["compliant_gpu_count"] = found_gpus
+        if found_gpus >= requested_gpu_count(args):
+            return selected, threshold, attempts
     if selected and bool(getattr(args, "allow_partial", False)):
         return selected, float(attempts[-1]["min_reliability"]), attempts
     diagnostics = "; ".join(
@@ -306,9 +416,9 @@ def select_offers_with_reliability_fallback(
         for item in attempts
     )
     raise RuntimeError(
-        f"only {attempts[-1]['distinct_compliant_found'] if attempts else 0} compliant distinct "
-        f"8x RTX 5090 machines found after relaxing reliability to {floor:.2%}; "
-        f"requested {args.instances}. No other safety or price constraint was relaxed. "
+        f"only {attempts[-1].get('compliant_gpu_count', 0) if attempts else 0} compliant "
+        f"RTX 5090 GPUs on distinct 4x/8x machines found after relaxing reliability to {floor:.2%}; "
+        f"requested {requested_gpu_count(args)} GPUs. No other safety or price constraint was relaxed. "
         f"Search diagnostics: {diagnostics}"
     )
 
@@ -317,8 +427,10 @@ def make_plan(api: VastApi, args: argparse.Namespace) -> dict[str, Any]:
     query = search_payload(args)
     offers = api.search(query)
     chosen = select_offers(offers, args)
-    if len(chosen) < args.instances:
-        raise RuntimeError(f"only {len(chosen)} compliant distinct 8x RTX 5090 machines found; requested {args.instances}")
+    requested = requested_gpu_count(args)
+    actual = selected_gpu_count(chosen)
+    if actual < requested:
+        raise RuntimeError(f"only {actual} compliant RTX 5090 GPUs found; requested {requested}")
     total = sum(item["dph_total"] for item in chosen)
     if total > args.max_total_dph:
         raise RuntimeError(f"selected fleet costs ${total:.4f}/h, above --max-total-dph ${args.max_total_dph:.4f}/h")
@@ -327,7 +439,7 @@ def make_plan(api: VastApi, args: argparse.Namespace) -> dict[str, Any]:
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "query": query,
         "instance_count": len(chosen),
-        "gpu_count": len(chosen) * 8,
+        "gpu_count": actual,
         "max_total_dph": float(args.max_total_dph),
         "planned_total_dph": total,
         "offers": chosen,
@@ -351,16 +463,18 @@ def make_plan_with_reliability_fallback(
         raise RuntimeError(
             f"selected fleet costs ${total:.4f}/h, above --max-total-dph ${args.max_total_dph:.4f}/h"
         )
+    requested = requested_gpu_count(args)
+    actual = selected_gpu_count(chosen)
     plan: dict[str, Any] = {
         "schema": "htk-vast-plan-v1",
         "created_utc": datetime.now(timezone.utc).isoformat(),
-        "requested_instance_count": int(args.instances),
-        "requested_gpu_count": int(args.instances) * 8,
+        "requested_instance_count": int(getattr(args, "instances", 0)),
+        "requested_gpu_count": requested,
         "instance_count": len(chosen),
-        "gpu_count": len(chosen) * 8,
-        "partial_marketplace_fill": len(chosen) < int(args.instances),
-        "shortfall_instance_count": int(args.instances) - len(chosen),
-        "shortfall_gpu_count": (int(args.instances) - len(chosen)) * 8,
+        "gpu_count": actual,
+        "partial_marketplace_fill": actual < requested,
+        "shortfall_instance_count": 0,
+        "shortfall_gpu_count": requested - actual,
         "max_total_dph": float(args.max_total_dph),
         "planned_total_dph": total,
         "reliability_policy": {
@@ -370,7 +484,7 @@ def make_plan_with_reliability_fallback(
             "selected_floor": float(selected_floor),
             "attempts": attempts,
         },
-        "selection_order": "lowest hourly price first; reliability breaks price ties",
+        "selection_order": "lowest-cost exact 4x/8x capacity; reliability breaks price ties",
         "offers": chosen,
     }
     plan["plan_sha256"] = digest(plan)
@@ -439,6 +553,7 @@ def create_rental(
     env_parts = {
         "HTK_INSTANCE_SLOT": str(int(slot)),
         "HTK_INSTANCE_COUNT": str(int(instance_count)),
+        "GPUS_PER_INSTANCE": str(int(offer.get("num_gpus", 8))),
         "CONTROLLER_URL": controller,
         "CONTROLLER_TOKEN": token,
         "ALLOW_INSECURE_CONTROLLER_HTTP": "1" if args.ack_private_vpn_http else "0",
@@ -469,6 +584,7 @@ def create_rental(
         "offer_id": int(offer["offer_id"]),
         "machine_id": int(offer["machine_id"]),
         "dph_total": float(offer["dph_total"]),
+        "num_gpus": int(offer.get("num_gpus", 8)),
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "destroyed": False,
     }
@@ -498,6 +614,17 @@ def rent(api: VastApi, args: argparse.Namespace) -> None:
         try:
             record = create_rental(api, args, offer, slot=slot, instance_count=count)
         except Exception as exc:
+            if is_unavailable_ask_error(exc):
+                unavailable = record_unavailable_offer(
+                    ledger,
+                    offer,
+                    slot=slot,
+                    error=exc,
+                    phase="initial_rent",
+                )
+                write_json(args.ledger, ledger)
+                print(json.dumps({"event": "offer_unavailable", **unavailable}, sort_keys=True), flush=True)
+                continue
             ledger["failed_slot"] = slot
             ledger["failure_response"] = repr(exc)
             write_json(args.ledger, ledger)
@@ -558,18 +685,20 @@ def execute_ledger(api: VastApi, args: argparse.Namespace) -> None:
 def add_search_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--limit", type=int, default=100)
     p.add_argument("--instances", type=int, default=12)
+    p.add_argument("--requested-gpus", type=int, help="exact requested GPU capacity; must be a multiple of four")
+    p.add_argument("--gpu-count", dest="allowed_gpu_counts", action="append", type=int, choices=[4, 8])
     p.add_argument("--min-reliability", type=float, default=0.98)
     p.add_argument("--min-cuda", type=float, default=13.0)
     p.add_argument("--min-duration-hours", type=float, default=12)
     p.add_argument("--disk-gb", type=float, default=32)
     p.add_argument("--min-download-mbps", type=float, default=100)
     p.add_argument("--min-upload-mbps", type=float, default=100)
-    p.add_argument("--max-instance-dph", type=float, default=5.0)
+    p.add_argument("--max-gpu-dph", type=float, default=0.625)
     p.add_argument("--max-total-dph", type=float, required=True)
 
 
 def parser() -> argparse.ArgumentParser:
-    root = argparse.ArgumentParser(description="Safe Vast.ai 8x RTX 5090 fleet manager")
+    root = argparse.ArgumentParser(description="Safe Vast.ai 4x/8x RTX 5090 fleet manager")
     root.add_argument("--api-key", default=os.getenv("VAST_API_KEY", ""))
     sub = root.add_subparsers(dest="command_name", required=True)
     search = sub.add_parser("search", help="read-only offer search")

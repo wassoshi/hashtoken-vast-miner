@@ -45,7 +45,12 @@ def main() -> int:
             if runtime.get("status") in {"stopping", "stopped"}:
                 break
             result = repair_fleet_once(read_env(args.config))
-            if result.get("destroyed") or result.get("replaced") or result.get("missing_slots"):
+            if (
+                result.get("destroyed")
+                or result.get("replaced")
+                or result.get("rebooted")
+                or result.get("shortfall_gpu_count")
+            ):
                 print(json.dumps({"event": "repair_cycle", **result}, sort_keys=True), flush=True)
         except Exception as exc:
             print(json.dumps({"event": "repair_cycle_error", "error": repr(exc)}, sort_keys=True), flush=True)
